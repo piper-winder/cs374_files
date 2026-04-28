@@ -114,7 +114,8 @@ int offerOptions(){
     int option = 0;
 
     printf("1. Select file to process\n");
-    printf("2. Exit the program\n");
+    printf("2. Exit the program\n\n");
+    printf("Enter a choice 1 or 2: ");
     scanf("%d", &option);
     return option;
 }
@@ -128,7 +129,7 @@ char * selectFile(){
 
     printf("Enter 1 to pick the largest file\n");
     printf("Enter 2 to pick the smallest file\n");
-    printf("Enter 3 to specify the name of a file\n");
+    printf("Enter 3 to specify the name of a file\n\n");
     printf("Enter a choice from 1 to 3: ");
     scanf("%d", &option);
     printf("\n");
@@ -147,12 +148,63 @@ char * selectFile(){
     } else {
         printf("Invalid option.\n");
         printf("\n");
-        selectFile();
+        return selectFile();
     }
-
 }
 
+// Function to create a new directory
+char * createDir(){
+    char *dirName = malloc(100 * sizeof(char));
+    int rand = random() % 10000;
+    sprintf(dirName, "winderp.movies.%d", rand);
+    mkdir(dirName, 0750);
+    printf("Created directory with name %s\n", dirName);
+    return dirName;
+}
 
+/*
+* parses through movies, creates a file for each year, and writes the movie data to the corresponding file
+*/
+void processFile(char *filePath)
+{
+    printf("Now processing the chosen file names %s\n", filePath);
+    
+    // create directory
+    char *dirName = createDir();
+
+    // Open the specified file for reading only
+    FILE *file = fopen(filePath, "r");
+
+    char currLine[1024];
+    int num = 0;
+
+    //header line
+    fgets(currLine, sizeof(currLine), file);
+    // Read the file line by line
+    while (fgets(currLine, sizeof(currLine), file))
+    {
+        //parse line to get title and year
+        char *token = strtok(currLine, ",");
+        char *title = token;
+        token = strtok(NULL, ",");
+        char *yearStr = token;
+        int year = atoi(yearStr);
+        
+        //create/open file for year
+        char path[1024];
+        sprintf(path, "%s/%d.txt", dirName, year);
+        FILE *yearFile = fopen(path, "a");
+        chmod(path, 0640);
+
+        //write title to file
+        fprintf(yearFile, "%s\n", title);
+        fclose(yearFile);
+        num++;
+
+    }
+    fclose(file);
+    //printf("Processed file %s and parsed data for %d movies\n", filePath, num);
+}
 
 //main function
 int main(int argc, char *argv[])
@@ -166,8 +218,15 @@ int main(int argc, char *argv[])
             case 1: //offer options for file processing
                 char *fileName = selectFile();
                 printf("\n");
-                //process file
-
+                //check if file exists
+                if(access(fileName, F_OK) == -1){
+                    printf("File does not exist. Try again.\n");
+                    fileName = selectFile();
+                }
+                //process file                
+                processFile(fileName);
+                printf("file selected: %s\n", fileName);
+                free(fileName);
                 break;
             default:
                 if(option != 2)
